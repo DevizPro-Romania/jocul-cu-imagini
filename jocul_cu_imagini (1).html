@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Jocul cu imagini</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:linear-gradient(160deg,#fff1d6,#f4e8ff);color:#30234a;min-height:100vh;display:flex;justify-content:center}
+main{width:min(100%,560px);padding:18px 16px 28px;text-align:center}
+h1{font-size:clamp(27px,7vw,38px);margin:8px 0 2px}.sub{font-size:17px;margin:0 0 14px;color:#685b7d}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:800;margin:12px 4px}
+.panel{background:#ffffffd9;border-radius:26px;padding:18px 14px;box-shadow:0 8px 24px #60408020}
+.prompt{font-size:clamp(22px,6vw,29px);font-weight:850;min-height:70px;display:flex;align-items:center;justify-content:center}
+button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
+.speak{background:#7353ba;color:white;border-radius:18px;padding:13px 20px;font-size:18px;font-weight:800;margin:8px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.choice{background:white;border:3px solid #eee5ff;border-radius:22px;min-height:135px;padding:10px 4px;box-shadow:0 4px 10px #60408012;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.choice:active{transform:scale(.97)} .emoji{font-size:clamp(48px,14vw,72px);line-height:1.2}.word{font-size:14px;color:#746987;font-weight:700}
+.feedback{min-height:42px;font-size:21px;font-weight:850;margin:12px 0 0}
+.next{background:#16865d;color:white;border-radius:18px;padding:14px 28px;font-size:19px;font-weight:850;margin-top:8px;display:none}
+.small{font-size:14px;color:#776b87;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>🌈 Jocul cu imagini</h1>
+<p class="sub">Atinge imaginea potrivită și distrează-te!</p>
+<div class="top"><span id="level">Nivelul 1</span><span>⭐ <span id="score">0</span></span></div>
+<section class="panel">
+<div class="prompt" id="prompt">Apasă pe „Ascultă”</div>
+<button class="speak" id="listen">🔊 Ascultă</button>
+<div class="grid" id="grid"></div>
+<div class="feedback" id="feedback" aria-live="polite"></div>
+<button class="next" id="next">Mai departe ➜</button>
+</section>
+<p class="small">Poți apăsa oricând pe „Ascultă” ca să auzi din nou.</p>
+</main>
+<script>
+const rounds=[
+ {q:"Unde este mărul?",a:"Măr",o:[["🍎","Măr"],["🐶","Câine"],["🚗","Mașină"]]},
+ {q:"Arată-mi pisica.",a:"Pisică",o:[["🌞","Soare"],["🐱","Pisică"],["🍌","Banană"]]},
+ {q:"Unde este banana?",a:"Banană",o:[["🚲","Bicicletă"],["🍌","Banană"],["🐟","Pește"]]},
+ {q:"Arată-mi câinele.",a:"Câine",o:[["🐶","Câine"],["🍓","Căpșună"],["✈️","Avion"]]},
+ {q:"Unde este floarea?",a:"Floare",o:[["🏠","Casă"],["🌸","Floare"],["🐘","Elefant"]]},
+ {q:"Arată-mi mașina.",a:"Mașină",o:[["🍐","Pară"],["🐦","Pasăre"],["🚗","Mașină"]]},
+ {q:"Unde este peștele?",a:"Pește",o:[["🐟","Pește"],["👟","Pantof"],["🌳","Copac"]]},
+ {q:"Arată-mi soarele.",a:"Soare",o:[["🎈","Balon"],["🌞","Soare"],["🐰","Iepure"]]},
+ {q:"Unde este inima?",a:"Inimă",o:[["🍇","Strugure"],["🚪","Ușă"],["❤️","Inimă"]]},
+ {q:"Arată-mi elefantul.",a:"Elefant",o:[["🐘","Elefant"],["🍉","Pepene"],["🚌","Autobuz"]]}
+];
+let index=0,score=0,locked=false;
+const promptEl=document.getElementById('prompt'),grid=document.getElementById('grid'),feedback=document.getElementById('feedback'),next=document.getElementById('next');
+function speak(t){if(!('speechSynthesis'in window))return; speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='ro-RO';u.rate=.88;speechSynthesis.speak(u)}
+function render(){
+ locked=false;next.style.display='none';feedback.textContent='';
+ const r=rounds[index%rounds.length];promptEl.textContent=r.q;
+ document.getElementById('level').textContent='Nivelul '+(index+1);
+ document.getElementById('score').textContent=score;
+ grid.innerHTML='';
+ [...r.o].sort(()=>Math.random()-.5).forEach(([emoji,name])=>{
+  const b=document.createElement('button');b.className='choice';b.innerHTML='<span class="emoji">'+emoji+'</span><span class="word">'+name+'</span>';
+  b.setAttribute('aria-label',name);b.onclick=()=>choose(name);grid.appendChild(b);
+ });
+ setTimeout(()=>speak(r.q),350);
+}
+function choose(name){
+ if(locked)return;locked=true;
+ if(name===rounds[index%rounds.length].a){score++;feedback.textContent='🎉 Bravo! Ai ales corect!';speak('Bravo! Ai ales corect! Foarte bine!')}
+ else{feedback.textContent='💛 Nu-i nimic! Hai să încercăm din nou.';speak('Nu-i nimic. Răspunsul corect este '+rounds[index%rounds.length].a+'. Hai mai departe!')}
+ document.getElementById('score').textContent=score;next.style.display='inline-block';
+}
+document.getElementById('listen').onclick=()=>speak(rounds[index%rounds.length].q);
+next.onclick=()=>{index++;if(index%rounds.length===0){speak('Felicitări! Ai terminat toate imaginile! Începem din nou.');}render()};
+render();
+</script>
+</body></html>
